@@ -1,0 +1,18 @@
+{
+  "model": "naive_s24",
+  "label": "Seasonal Naive (24 h)",
+  "lag_hours": 24,
+  "data_path": "data/processed/bursa_ccpp_hourly.csv",
+  "capacity_mw": 1432.0,
+  "n_train": 21024,
+  "n_test": 5280,
+  "test_start": "2025-05-26T00:00:00+03:00",
+  "test_end": "2025-12-31T23:00:00+03:00",
+  "fit_time_s": 0.00011089999952673679,
+  "predict_time_s": 0.0011665000001812587,
+  "MAE": 99.60389583333334,
+  "RMSE": 177.1202666923322,
+  "nRMSE_pct": 12.368733707565099,
+  "R2": 0.8108353503899715,
+  "sMAPE_pct": 15.932951787279984
+}

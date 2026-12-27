@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrr}
+  \toprule
+  \textbf{Model} & \textbf{MAE (MWh)} & \textbf{RMSE (MWh)} & \textbf{nRMSE (\%)} & \textbf{$R^2$} & \textbf{sMAPE (\%)} & \textbf{Fit Time (s)} \\
+  \midrule
+  Seasonal Naive (24 h) & 99.60 & 177.12 & 12.37 & 0.811 & \textbf{15.93} & 0.00 \\
+  Seasonal Naive (168 h) & 204.00 & 282.45 & 19.72 & 0.519 & 35.90 & 0.00 \\
+  Ridge Regression & 104.82 & \textbf{141.95} & \textbf{9.91} & \textbf{0.879} & 27.48 & 0.01 \\
+  MLP ANN (5-seed) & 145.10 $\pm$ 5.43 & 202.70 $\pm$ 6.73 & 14.16 $\pm$ 0.47 & 0.752 $\pm$ 0.016 & 32.69 $\pm$ 2.60 & 21.37 \\
+  Plain ARIMA (ablation) & 96.57 & 151.60 & 10.59 & 0.861 & 17.71 & 3.48 \\
+  Wavelet-ARIMA & \textbf{96.45} & 156.98 & 10.96 & 0.851 & 19.34 & 13.94 \\
+  \bottomrule
+\end{tabular}

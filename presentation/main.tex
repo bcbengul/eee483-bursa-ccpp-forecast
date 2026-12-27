@@ -1,0 +1,411 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Classic original LaTeX Beamer look (Madrid + Computer Modern / Latin Modern serif)
+\usetheme{Madrid}
+\usecolortheme{default}
+\usefonttheme{serif}
+\usepackage{lmodern}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\graphicspath{{../figures/}}
+
+\newcommand{\lecturer}{Assoc.\ Prof.\ Dr.\ Kas\i m ZOR}
+
+% Classic academic navy aligned with common.MODEL_COLORS
+\definecolor{BursaNavy}{HTML}{1B365D}
+\definecolor{BursaTeal}{HTML}{059669}
+\definecolor{BursaAmber}{HTML}{D97706}
+\definecolor{BursaGray}{HTML}{6B7280}
+\usecolortheme[named=BursaNavy]{structure}
+
+\title[Bursa CCPP Day-Ahead Forecasting]{Day-Ahead Generation Forecasting of Bursa CCPP (NGCCPP)}
+\subtitle{EEE483 Introduction to Energy Analytics -- Final Project}
+\author[B. C. Beng\"ul]{Bengi Can Beng\"ul\texorpdfstring{\\[3pt]\small Instructor: \lecturer}{}}
+\institute[AT\"U -- EEE]{Department of Electrical \& Electronic Engineering\\Adana Alparslan T\"urke\c{s} Science \& Technology University}
+\date{25 December 2026}
+
+\begin{document}
+
+% Frame 1: Title
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% Frame 2: Contents
+\begin{frame}{Contents}
+  \tableofcontents
+\end{frame}
+
+% ==============================================================================
+\section{Introduction}
+% ==============================================================================
+
+% Frame 3: Role of NGCCPPs in Turkish Grid & Day-Ahead Market
+\begin{frame}{Role of Natural Gas CCPPs in the Turkish Power Grid}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}
+        \item \textbf{Fast Grid Support:} Natural-gas combined-cycle plants (NGCCPPs) can start and change output fast to balance solar and wind changes.
+        \item \textbf{Day-Ahead Market (G\"OP):} Plants send hourly power offers one day early (on day $D-1$) using expected market price (PTF) and country load.
+        \item \textbf{Why Forecasting Matters:} Good 24-hour forecasts cut imbalance costs and help plan backup power.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Main Operating Factors}
+        \begin{itemize}
+          \item On/off decisions based on market price (PTF)
+          \item Daily and weekly power demand cycles
+          \item Step-by-step power blocks (partial vs.\ full load)
+          \item Short-term (hourly) and seasonal changes
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Frame 4: Target Plant & Project Objective
+\begin{frame}{Target Plant: E\"UA\c{S} Bursa CCPP (NGCCPP) \& Objective}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \textbf{Plant Info}
+      \begin{itemize}
+        \item \textbf{Plant:} E\"UA\c{S} Bursa CCPP (\texttt{BURSA DGK\c{C}}, EP\.IA\c{S} \texttt{id=687}, EIC \texttt{40W000000000201X})
+        \item \textbf{Capacity:} $1{,}432\text{ MW}$ nominal (highest winter hour: $1{,}450\text{ MWh}$)
+        \item \textbf{Data Source:} EP\.IA\c{S} Transparency Platform (hourly power, \texttt{ptf}, \texttt{load\_plan})
+        \item \textbf{Period:} 2023-01-01 -- 2025-12-31 ($26{,}304\text{ h}$, $1{,}096$ days incl.\ 2024 leap day, UTC+03:00)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Project Goal}
+      \begin{itemize}
+        \item Predict all 24 hours of day $D$ using only past data up to $D-1\text{ 23:00}$.
+        \item Compare three assigned models under the same fair, no-leakage rules:
+          \begin{enumerate}
+            \item \textbf{Ridge Regression} (linear + L2 penalty)
+            \item \textbf{MLP ANN} (neural network)
+            \item \textbf{Wavelet-ARIMA} (signal split + ARIMA)
+          \end{enumerate}
+        \item Also compare with Seasonal Naive ($24\text{ h}, 168\text{ h}$) and Plain ARIMA.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section{Material and Methods}
+% ==============================================================================
+
+% Frame 5: Data & EDA
+\begin{frame}{Dataset \& Data Analysis}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.39\textwidth}
+      \textbf{Real Data Summary (2023--2025)}
+      \begin{itemize}
+        \item $26{,}304$ full hourly rows ($0$ missing, $0$ filled, $0$ negative values).
+        \item \textbf{Plant off ($0\text{ MWh}$):} $33.43\%$ of all hours ($8{,}793\text{ h}$) when market price is low.
+        \item \textbf{Average output:} $511.20\text{ MWh}$ overall; $767.9\text{ MWh}$ when running ($>0$).
+        \item Works in clear power steps ($\sim 270$, $\sim 650$, $\sim 1{,}200+$ MWh); low in spring (Apr--Jun), high in summer (Jul--Aug) and Dec.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=2.65cm,keepaspectratio]{eda_timeseries_overview.png}\\[3pt]
+      \includegraphics[width=\linewidth,height=2.65cm,keepaspectratio]{eda_distribution.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Frame 6: Day-Ahead Setup, Validation & Error Metrics
+\begin{frame}{Day-Ahead Setup, Validation \& Error Metrics}
+  \fontsize{6.6}{7.8}\selectfont
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \textbf{70 / 10 / 20 Chronological Split (No Data Leak)}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item \textbf{70\% Train (767 d, \texttt{2023-01-01}--\texttt{2025-02-05}):} $18{,}408\text{ h}$ ($18{,}072$ ML rows). Over 2 full years, so the model sees all 4 seasons at least twice.
+        \item \textbf{10\% Validation (109 d, \texttt{2025-02-06}--\texttt{2025-05-25}):} $2{,}616\text{ h}$. Covers winter running \& spring shutdowns; used only to tune model settings.
+        \item \textbf{20\% Test (220 d, \texttt{2025-05-26}--\texttt{2025-12-31}):} $5{,}280\text{ h}$ untouched final test. ML models refit on \texttt{Train+Val} (80\%) with fixed settings before test.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \textbf{25 Input Features (Past 24h+ Only)}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item \textbf{Past power (10):} lags $24,48,72,168,336\text{ h}$; yesterday mean/min/max/$23{:}00$; 7-d same-hour mean.
+        \item \textbf{Calendar (13):} hour \& month ($\sin,\cos$), day of week (7), weekend, TR holidays.
+        \item \textbf{Market (2, ML only):} \texttt{ptf}, \texttt{load\_plan} \textit{(Wavelet/ARIMA use past power only)}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{-0.1em}
+  \begin{center}
+  \resizebox{0.96\textwidth}{!}{%
+  \begin{tikzpicture}[x=1.24cm,y=0.40cm,font=\scriptsize]
+    % Exact proportional width: 7.0 + 1.0 + 2.0 = 10.0 units
+    % Vertical boundary ticks at top
+    \draw[BursaGray,line width=0.5pt] (0.0, 3.25) -- (0.0, 3.55);
+    \draw[BursaAmber!90!black,line width=0.6pt] (7.0, 3.25) -- (7.0, 3.55);
+    \draw[BursaTeal!90!black,line width=0.6pt] (8.0, 3.25) -- (8.0, 3.72);
+    \draw[BursaGray,line width=0.5pt] (10.0, 3.25) -- (10.0, 3.55);
+
+    % Date labels above bar (generous spacing, zero overlap)
+    \node[anchor=south west,font=\tiny\color{BursaGray}] at (0.03, 3.34) {2023-01-01};
+    \node[anchor=south east,font=\tiny\color{BursaAmber!90!black}] at (6.94, 3.34) {2025-02-06};
+    \node[anchor=south,font=\tiny\color{BursaTeal!90!black}] at (8.0, 3.68) {2025-05-26};
+    \node[anchor=south east,font=\tiny\color{BursaGray}] at (9.97, 3.34) {2025-12-31};
+
+    % Row 1: Tuning & Validation
+    \node[anchor=east,font=\tiny\bfseries] at (-0.18, 2.68) {Tune};
+    \fill[BursaNavy!82] (0.0, 2.10) rectangle (7.0, 3.25);
+    \node[white,font=\scriptsize\bfseries] at (3.5, 2.68) {70\% Train \;(767 d = 18,408 h \;|\; 18,072 ML rows)};
+    \fill[BursaAmber!92] (7.0, 2.10) rectangle (8.0, 3.25);
+    \node[white,font=\tiny\bfseries,align=center] at (7.5, 2.68) {10\%\\Val};
+    \fill[BursaTeal!35] (8.0, 2.10) rectangle (10.0, 3.25);
+    \node[BursaNavy!75,font=\tiny\bfseries,align=center] at (9.0, 2.68) {20\% Test\\(locked)};
+    \draw[white,line width=0.8pt] (0.0, 2.10) rectangle (7.0, 3.25);
+    \draw[white,line width=0.8pt] (7.0, 2.10) rectangle (8.0, 3.25);
+    \draw[white,line width=0.8pt] (8.0, 2.10) rectangle (10.0, 3.25);
+
+    % Helper label cleanly centered between Row 1 and Row 2
+    \node[font=\tiny\bfseries\color{BursaAmber!85!black}] at (7.5, 1.62) {109 d / 2,616 h};
+
+    % Row 2: Final Refit & Evaluation
+    \node[anchor=east,font=\tiny\bfseries] at (-0.18, 0.58) {Final};
+    \fill[BursaNavy!95] (0.0, 0.00) rectangle (8.0, 1.15);
+    \node[white,font=\scriptsize\bfseries] at (4.0, 0.58) {Refit on Train + Val \;(80\%, 876 d / 20,688 ML rows)};
+    \fill[BursaTeal!92] (8.0, 0.00) rectangle (10.0, 1.15);
+    \node[white,font=\tiny\bfseries,align=center] at (9.0, 0.58) {20\% Test\\(220 d / 5,280 h)};
+    \draw[white,line width=0.8pt] (0.0, 0.00) rectangle (8.0, 1.15);
+    \draw[white,line width=0.8pt] (8.0, 0.00) rectangle (10.0, 1.15);
+  \end{tikzpicture}%
+  }
+  \end{center}
+
+  \vspace{-0.55em}
+  \begin{block}{Error Metrics (Plain MAPE Not Used Because $33.43\%$ of Hours Are Zero)}
+    \centering
+    \vspace{0.1em}
+    \resizebox{0.98\linewidth}{!}{$\displaystyle
+      \mathrm{MAE} = \frac{1}{N}\sum_{i=1}^N |y_i - \hat{y}_i|, \quad
+      \mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (y_i - \hat{y}_i)^2}, \quad
+      \mathrm{nRMSE} = \frac{\mathrm{RMSE}}{C_{\max}} \times 100\%, \quad
+      R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}, \quad
+      \mathrm{sMAPE} = \frac{100\%}{N}\sum_{i=1}^N \frac{2|y_i - \hat{y}_i|}{|y_i| + |\hat{y}_i| + \varepsilon}
+    $}
+    \vspace{0.05em}
+  \end{block}
+\end{frame}
+
+% Frame 7: Ridge Regression & MLP ANN
+\begin{frame}{Machine Learning Models: Ridge Regression \& MLP ANN}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \textbf{Ridge Regression}
+      \[
+        \hat{\mathbf{w}} = \arg\min_{\mathbf{w}} \|\mathbf{y} - \mathbf{X}\mathbf{w}\|_2^2 + \alpha\|\mathbf{w}\|_2^2
+      \]
+      \begin{itemize}
+        \item Tested 13 $\alpha$ values ($10^{-3}$ to $10^{3}$) on 10\% Validation; best $\alpha^* = 1000$ (Val RMSE $164.36\text{ MWh}$, fit $0.012\text{ s}$).
+      \end{itemize}
+      \centering
+      \includegraphics[width=\linewidth,height=2.95cm,keepaspectratio]{ridge_coefficients.png}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{MLP Artificial Neural Network}
+      \[
+        \hat{y} = \mathbf{W}_3\,\mathrm{ReLU}\!\left(\mathbf{W}_2\,\mathrm{ReLU}(\mathbf{W}_1\mathbf{x}+\mathbf{b}_1)+\mathbf{b}_2\right) + b_3
+      \]
+      \begin{itemize}
+        \item Train-only $X,y$ scaling; \texttt{early\_stopping=False} (its built-in random 10\% split would leak future hours).
+        \item Validation grid (70\%$\to$10\%): hidden $\{(64),(128,64),(64,32)\}$, $\alpha \in \{10^{-4}, 10^{-3}, 10^{-2}\}$, Adam ($\text{lr}=10^{-3}$, $500$ steps; $9$ configs).
+        \item Best on 10\% Val: $(128,64)$, $\alpha = 10^{-4}$ (Val RMSE $193.19\text{ MWh}$, $21.4\text{ s}$).
+      \end{itemize}
+      \begin{block}{5-Seed Test Result (Seeds 42--46)}
+        Mean $\pm$ std: $\mathrm{MAE}=145.10\pm 5.43$, $\mathrm{RMSE}=202.70\pm 6.73\text{ MWh}$, $R^2=0.752\pm 0.016$, fit $21.37\text{ s}$.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Frame 8: Wavelet-ARIMA Diagram
+\begin{frame}{Wavelet-ARIMA Model Architecture}
+  \centering
+  \resizebox{0.96\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.4cm and 0.45cm,
+    box/.style={draw=BursaNavy,thick,rounded corners=3pt,fill=BursaNavy!6,minimum height=0.82cm,align=center,font=\footnotesize,inner sep=4pt},
+    comp/.style={draw=BursaTeal,thick,rounded corners=3pt,fill=BursaTeal!8,minimum height=0.54cm,minimum width=2.45cm,align=center,font=\scriptsize},
+    arr/.style={-{Stealth[length=2.3mm]},thick,BursaNavy}
+  ]
+    \node[box] (win) {Past Window $W=672\text{ h}$\\ending at $D-1\text{ 23:00}$};
+    \node[box,right=of win] (pad) {Mirror Padding\\$W_{\text{ext}}=[W,\,\text{rev}(W)]$};
+    \node[box,right=of pad] (swt) {SWT MRA (\texttt{db4}, $L=3$)\\keep first $672\text{ h}$};
+    \node[comp,right=0.75cm of swt,yshift=0.96cm] (a3) {$A_3 \rightarrow \text{ARIMA}(3,1,2)$};
+    \node[comp,below=0.14cm of a3] (d3) {$D_3 \rightarrow \text{ARIMA}(3,0,2)$};
+    \node[comp,below=0.14cm of d3] (d2) {$D_2 \rightarrow \text{ARIMA}(3,0,2)$};
+    \node[comp,below=0.14cm of d2] (d1) {$D_1 \rightarrow \text{ARIMA}(2,0,2)$};
+    \node[box,right=0.65cm of d3,yshift=-0.34cm] (sum) {Sum 24-h forecasts\\\& clip $[0, 1{,}432]$};
+
+    \draw[arr] (win) -- (pad);
+    \draw[arr] (pad) -- (swt);
+    \draw[arr] (swt.east) -- (a3.west);
+    \draw[arr] (swt.east) -- (d3.west);
+    \draw[arr] (swt.east) -- (d2.west);
+    \draw[arr] (swt.east) -- (d1.west);
+    \draw[arr] (a3.east) -- (sum.west);
+    \draw[arr] (d3.east) -- (sum.west);
+    \draw[arr] (d2.east) -- (sum.west);
+    \draw[arr] (d1.east) -- (sum.west);
+  \end{tikzpicture}%
+  }
+
+  \vspace{-0.2em}
+  \scriptsize
+  \[
+    y_t = A_{3,t} + \sum_{j=1}^{3} D_{j,t}, \qquad
+    \hat{y}_{t+h} = \mathrm{clip}\!\left(\hat{A}_{3,t+h} + \sum_{j=1}^{3}\hat{D}_{j,t+h},\; 0,\; 1{,}432\right)
+  \]
+  \vspace{-0.4em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{No leak \& validation:} Uses only past $672\text{ h}$; $(p,d,q)$ picked by ADF+AIC on 7 train-70\% windows (10\% Val RMSE $178.66\text{ MWh}$); sum error $9.09\times 10^{-13}\text{ MWh}$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{Edge fix:} Mirror padding removes the artificial edge jump at $D-1\text{ 23:00}$ caused by default \texttt{swt} wrap-around. Plain $\text{ARIMA}(2,1,2)$ is tested for comparison.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section{Results and Discussion}
+% ==============================================================================
+
+% Frame 9: Test-Set Results Comparison Table
+\begin{frame}{Test-Set Results Comparison (5,280 Hours)}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{0.98\textwidth}{!}{\input{../results/comparison_table.tex}}
+
+  \vspace{0.3em}
+  \includegraphics[width=0.95\textwidth,height=2.65cm,keepaspectratio]{comparison_metrics.png}
+
+  \par\vspace{0.15em}
+  {\fontsize{6.8}{8}\selectfont\textit{Note: MLP shows 5-seed mean $\pm$ std (seed 42: MAE $= 143.49$, RMSE $= 199.67$, $R^2 = 0.760$). Fit Time = training / order choice; total run time: Plain ARIMA $9.86\text{ s}$, Wavelet-ARIMA $77.98\text{ s}$ (0 errors/fallbacks).}}
+\end{frame}
+
+% Frame 10: Forecast vs Actual Sample Week
+\begin{frame}{Forecast vs.\ Actual Power: Sample Test Week}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=4.55cm,keepaspectratio]{comparison_forecast_week.png}
+
+  \par\vspace{0.3em}
+  \begin{minipage}{0.96\textwidth}
+    \centering\footnotesize
+    Active test week (\texttt{2025-12-25} to \texttt{2025-12-31}): Ridge and Wavelet-ARIMA follow the high-load band ($1{,}200\text{--}1{,}432\text{ MWh}$) well, while sudden drops on Dec 27 and Dec 30--31 are hard for all day-ahead models.
+  \end{minipage}
+\end{frame}
+
+% Frame 11: Error by Hour of Day & Load Level
+\begin{frame}{Error by Hour of Day \& Load Level}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=4.55cm,keepaspectratio]{comparison_error_by_hour.png}
+
+  \par\vspace{0.3em}
+  \begin{minipage}{0.96\textwidth}
+    \centering\footnotesize
+    \textbf{Load-level split:} Wavelet-ARIMA ($17.84\text{ MWh}$) and ARIMA ($18.48\text{ MWh}$) are best when the plant is Off/Low ($<10\%$ Cap) and at $00{:}00$ ($\text{MAE } 51.31\text{--}54.46\text{ MWh}$); in High/Base load, ARIMA ($109.05$) and Wavelet-ARIMA ($116.69$) lead, while Ridge ($120.71$) has the best overall RMSE ($141.95\text{ MWh}$).
+  \end{minipage}
+\end{frame}
+
+% Frame 12: Discussion & Limitations
+\begin{frame}{Discussion \& Limitations}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Main Findings}
+      \begin{itemize}
+        \item \textbf{Plant Off Hours ($33.43\%$):} Off hours drive big percentage errors. \texttt{naive\_s24} gets best sMAPE ($15.93\%$) by predicting exact $0\text{ MWh}$ on off days, while Ridge ($27.48\%$) and MLP ($32.69\%$) predict small positive numbers.
+        \item \textbf{Ridge vs.\ MLP:} Strong L2 penalty ($\alpha=1000$) beats MLP ($\text{RMSE } 141.95$ vs.\ $202.70 \pm 6.73\text{ MWh}$), which overfits and varies across seeds.
+        \item \textbf{Wavelet vs.\ Plain ARIMA:} Wavelet-ARIMA gets lower MAE ($96.45$ vs.\ $96.57$), while Plain ARIMA is $7.9\times$ faster ($9.86$ vs.\ $77.98\text{ s}$) with slightly lower RMSE ($151.60$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{SWT Edge Effect \& Limits}
+      \begin{itemize}
+        \item \textbf{Edge Test (Ablation):} Default \texttt{swt} wraps window start onto $D-1\text{ 23:00}$, causing a big edge jump and bad test score ($\text{MAE}=381.41$, $\text{RMSE}=489.26$, $R^2=-0.443$).
+        \item \textbf{Mirror Padding Fix:} Adding $\text{rev}(W)$ removes this jump ($\text{MAE}=96.45$, $R^2=+0.851$), with only slight smoothing near $D-1\text{ 23:00}$.
+        \item \textbf{Sudden Stops:} Unexpected plant trips cannot be seen one day early.
+        \item \textbf{Missing Inputs:} Live bidding needs forecasted \texttt{ptf}; air temperature and gas price (spark spread) are left for future work.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section{Conclusions}
+% ==============================================================================
+
+% Frame 13: Conclusions
+\begin{frame}{Conclusions}
+  \small
+  \begin{itemize}
+    \item \textbf{Fair, No-Leakage Test:} We tested Ridge, MLP, and Wavelet-ARIMA against Seasonal Naive and Plain ARIMA on $26{,}304\text{ h}$ (2023--2025) of Bursa NGCCPP data using a clean \textbf{70\% Train / 10\% Val / 20\% Test} split.
+    \item \textbf{Best Models:}
+      \begin{itemize}
+        \item \textbf{Best RMSE \& $R^2$:} Ridge Regression ($\text{RMSE}=141.95\text{ MWh}$, $\text{nRMSE}=9.91\%$, $R^2=0.879$, $0.012\text{ s}$ fit).
+        \item \textbf{Best MAE:} Wavelet-ARIMA ($\text{MAE}=96.45\text{ MWh}$, $R^2=0.851$), closely followed by Plain ARIMA ($\text{MAE}=96.57\text{ MWh}$, $\text{RMSE}=151.60\text{ MWh}$, $7.9\times$ faster).
+      \end{itemize}
+    \item \textbf{Key Lesson:} Mirror padding is critical for rolling SWT-ARIMA ($R^2$ jumps from $-0.443$ to $+0.851$).
+    \item \textbf{Future Work:} Build a two-step model (first predict on/off, then predict MW) plus confidence intervals.
+  \end{itemize}
+\end{frame}
+
+% ==============================================================================
+\section{Acknowledgements}
+% ==============================================================================
+
+% Frame 14: Acknowledgements
+\begin{frame}{Acknowledgements}
+  \small
+  \begin{itemize}
+    \item \textbf{Course Instructor:} \lecturer\ for his teaching, guidance, and helpful feedback in EEE483 Introduction to Energy Analytics.
+    \item \textbf{Evaluation Committee:} The jury and committee members for their time, review, and helpful questions.
+    \item \textbf{Special Thanks:} \"Omer Can Tolun for his valuable support and contributions throughout this project.
+    \item \textbf{University \& Data:} AT\"U Department of Electrical and Electronic Engineering and EP\.IA\c{S} Transparency Platform for open hourly generation, PTF, and load-plan data.
+    \item \textbf{AI Support:} Google Antigravity (AI assistant) for help with code checks, project setup, and \LaTeX\ Beamer slides.
+    \item \textbf{Open-Source Tools:} Python (\texttt{scikit-learn}, \texttt{PyWavelets}, \texttt{statsmodels}), \LaTeX\ Beamer, and Tectonic.
+  \end{itemize}
+\end{frame}
+
+% Frame 15: References & Q&A
+\begin{frame}{References \& Questions}
+  \small
+  \textbf{Key References}
+  \begin{enumerate}
+    \item EP\.IA\c{S} Transparency Platform, \textit{Real-Time Generation \& Day-Ahead Market Data (\texttt{BURSA DGK\c{C}})}, 2023--2025.
+    \item Mallat, S., \textit{A Wavelet Tour of Signal Processing}, Academic Press, 3rd ed., 2009.
+    \item Box, G. E. P. et al., \textit{Time Series Analysis: Forecasting and Control}, Wiley, 5th ed., 2015.
+    \item Pedregosa, F. et al., \textit{Scikit-learn: Machine Learning in Python}, JMLR 12, 2011.
+    \item Hyndman, R. J. \& Athanasopoulos, G., \textit{Forecasting: Principles and Practice}, OTexts, 3rd ed., 2021.
+  \end{enumerate}
+  \vspace{0.8em}
+  \begin{center}
+    \Large\textbf{Thank you for your attention!}\\[4pt]
+    \normalsize Questions \& Discussion
+  \end{center}
+\end{frame}
+
+\end{document}

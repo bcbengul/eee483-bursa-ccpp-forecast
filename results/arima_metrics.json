@@ -1,0 +1,40 @@
+{
+  "model": "arima",
+  "MAE": 96.56695701016183,
+  "RMSE": 151.59895164573922,
+  "nRMSE_pct": 10.586518969674527,
+  "R2": 0.8614214983098458,
+  "sMAPE_pct": 17.713133157878467,
+  "split_protocol": "70% Train / 10% Validation / 20% Test (chronological day boundary; orders selected on 70% Train)",
+  "fit_time_sec": 3.485,
+  "predict_time_sec": 6.38,
+  "total_time_sec": 9.865,
+  "cpu_time_sec": 74.993,
+  "n_train": 18408,
+  "n_val": 2616,
+  "n_val_days": 109,
+  "n_test": 5280,
+  "n_test_days": 220,
+  "val_start": "2025-02-06T00:00:00+03:00",
+  "val_end": "2025-05-25T23:00:00+03:00",
+  "test_start": "2025-05-26T00:00:00+03:00",
+  "test_end": "2025-12-31T23:00:00+03:00",
+  "val_metrics": {
+    "MAE": 82.68165199765468,
+    "RMSE": 165.09910065300633,
+    "nRMSE_pct": 11.529266805377537,
+    "R2": 0.8716768524743286,
+    "sMAPE_pct": 73.79317115688914,
+    "fallback_count": 0
+  },
+  "window_hours": 672,
+  "orders": {
+    "series": [
+      2,
+      1,
+      2
+    ]
+  },
+  "n_aic_train_windows": 7,
+  "fallback_count": 0
+}

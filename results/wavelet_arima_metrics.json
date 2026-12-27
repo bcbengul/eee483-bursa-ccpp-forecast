@@ -1,0 +1,101 @@
+{
+  "model": "wavelet_arima",
+  "MAE": 96.4459550802331,
+  "RMSE": 156.97792454001222,
+  "nRMSE_pct": 10.962145568436608,
+  "R2": 0.8514130627007911,
+  "sMAPE_pct": 19.337509412726796,
+  "split_protocol": "70% Train / 10% Validation / 20% Test (chronological day boundary; orders selected on 70% Train)",
+  "fit_time_sec": 13.938,
+  "predict_time_sec": 64.037,
+  "total_time_sec": 77.975,
+  "cpu_time_sec": 752.684,
+  "n_train": 18408,
+  "n_val": 2616,
+  "n_val_days": 109,
+  "n_test": 5280,
+  "n_test_days": 220,
+  "val_start": "2025-02-06T00:00:00+03:00",
+  "val_end": "2025-05-25T23:00:00+03:00",
+  "test_start": "2025-05-26T00:00:00+03:00",
+  "test_end": "2025-12-31T23:00:00+03:00",
+  "val_metrics": {
+    "MAE": 85.25225028118139,
+    "RMSE": 178.65921519019113,
+    "nRMSE_pct": 12.476202178085973,
+    "R2": 0.8497320255855989,
+    "sMAPE_pct": 53.753896950237625,
+    "fallback_count": 0
+  },
+  "val_ablation_periodic": {
+    "MAE": 464.3555571638823,
+    "RMSE": 602.7045548525348,
+    "nRMSE_pct": 42.088306903109974,
+    "R2": -0.7101119257954427,
+    "sMAPE_pct": 128.1494787420683,
+    "fallback_count": 0
+  },
+  "window_hours": 672,
+  "wavelet": "db4",
+  "level": 3,
+  "transform": "swt",
+  "boundary": "symmetric reflection padding, causal",
+  "orders": {
+    "A3": [
+      3,
+      1,
+      2
+    ],
+    "D3": [
+      3,
+      0,
+      2
+    ],
+    "D2": [
+      3,
+      0,
+      2
+    ],
+    "D1": [
+      2,
+      0,
+      2
+    ]
+  },
+  "n_aic_train_windows": 7,
+  "fallback_count": 0,
+  "ablation_periodic_boundary": {
+    "MAE": 381.4138339451352,
+    "RMSE": 489.25886530568556,
+    "nRMSE_pct": 34.16612187888865,
+    "R2": -0.44338063028469543,
+    "sMAPE_pct": 75.37897758913107,
+    "boundary": "periodization (unpadded)",
+    "orders": {
+      "A3": [
+        3,
+        1,
+        2
+      ],
+      "D3": [
+        3,
+        0,
+        2
+      ],
+      "D2": [
+        3,
+        0,
+        2
+      ],
+      "D1": [
+        2,
+        0,
+        2
+      ]
+    },
+    "fit_time_sec": 13.938,
+    "predict_time_sec": 62.939,
+    "total_time_sec": 76.878,
+    "fallback_count": 0
+  }
+}

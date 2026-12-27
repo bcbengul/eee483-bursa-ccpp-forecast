@@ -1,0 +1,164 @@
+{
+  "model": "ridge",
+  "label": "Ridge Regression",
+  "split_protocol": "70% Train / 10% Validation / 20% Test (chronological day boundary; final refit on Train+Val)",
+  "data_path": "data/processed/bursa_ccpp_hourly.csv",
+  "capacity_mw": 1432.0,
+  "n_train": 18072,
+  "n_val": 2616,
+  "n_train_val": 20688,
+  "n_test": 5280,
+  "n_features": 25,
+  "val_start": "2025-02-06T00:00:00+03:00",
+  "val_end": "2025-05-25T23:00:00+03:00",
+  "test_start": "2025-05-26T00:00:00+03:00",
+  "test_end": "2025-12-31T23:00:00+03:00",
+  "best_alpha": 1000.0,
+  "val_best_rmse": 164.3619569653018,
+  "val_best_mae": 103.9215589968636,
+  "val_best_r2": 0.872820183075807,
+  "val_time_s": 0.1880021000006309,
+  "fit_time_s": 0.012198999999782245,
+  "predict_time_s": 0.0012186000003566733,
+  "clipped_range": [
+    0.0,
+    1432.0
+  ],
+  "top_10_coefficients": [
+    {
+      "feature": "prev_day_h23",
+      "label": "D-1 23:00 Gen.",
+      "standardized_coef": 123.91914210439707
+    },
+    {
+      "feature": "lag_24",
+      "label": "Lag 24 h (D-1 same hour)",
+      "standardized_coef": 97.20417442348685
+    },
+    {
+      "feature": "prev_day_mean",
+      "label": "D-1 Daily Mean Gen.",
+      "standardized_coef": 77.39601496845745
+    },
+    {
+      "feature": "prev_day_max",
+      "label": "D-1 Daily Max Gen.",
+      "standardized_coef": 72.14156975915338
+    },
+    {
+      "feature": "same_hour_7d_mean",
+      "label": "7-Day Mean (Same Hour)",
+      "standardized_coef": 44.526427872157505
+    },
+    {
+      "feature": "lag_168",
+      "label": "Lag 168 h (D-7 same hour)",
+      "standardized_coef": 29.859016695791464
+    },
+    {
+      "feature": "load_plan",
+      "label": "National Load Plan",
+      "standardized_coef": 23.043406761501686
+    },
+    {
+      "feature": "dow_0",
+      "label": "Day of Week: Mon",
+      "standardized_coef": 18.180463567309445
+    },
+    {
+      "feature": "ptf",
+      "label": "Day-Ahead MCP (PTF)",
+      "standardized_coef": 16.82624347155744
+    },
+    {
+      "feature": "is_weekend",
+      "label": "Weekend Flag",
+      "standardized_coef": -15.756036337879044
+    }
+  ],
+  "val_results": [
+    {
+      "alpha": 0.001,
+      "val_rmse": 169.95242308474647,
+      "val_mae": 102.0301043917292,
+      "val_r2": 0.8640214799249502
+    },
+    {
+      "alpha": 0.0031622776601683794,
+      "val_rmse": 169.9522941936301,
+      "val_mae": 102.03009437570145,
+      "val_r2": 0.864021686175809
+    },
+    {
+      "alpha": 0.01,
+      "val_rmse": 169.9518866491139,
+      "val_mae": 102.03006270386756,
+      "val_r2": 0.8640223383252834
+    },
+    {
+      "alpha": 0.03162277660168379,
+      "val_rmse": 169.95059832981462,
+      "val_mae": 102.02996256499976,
+      "val_r2": 0.8640243998732342
+    },
+    {
+      "alpha": 0.1,
+      "val_rmse": 169.94652879658457,
+      "val_mae": 102.02964606060897,
+      "val_r2": 0.8640309117726149
+    },
+    {
+      "alpha": 0.31622776601683794,
+      "val_rmse": 169.9337045122685,
+      "val_mae": 102.02864680671486,
+      "val_r2": 0.8640514316439807
+    },
+    {
+      "alpha": 1.0,
+      "val_rmse": 169.8935917616217,
+      "val_mae": 102.025596020307,
+      "val_r2": 0.864115605227652
+    },
+    {
+      "alpha": 3.1622776601683795,
+      "val_rmse": 169.77098165066042,
+      "val_mae": 102.01730172806845,
+      "val_r2": 0.8643116666399866
+    },
+    {
+      "alpha": 10.0,
+      "val_rmse": 169.42042170797563,
+      "val_mae": 102.004035026886,
+      "val_r2": 0.8648714535185876
+    },
+    {
+      "alpha": 31.622776601683793,
+      "val_rmse": 168.57772525294118,
+      "val_mae": 102.01976192181964,
+      "val_r2": 0.8662123679805436
+    },
+    {
+      "alpha": 100.0,
+      "val_rmse": 167.11456472388662,
+      "val_mae": 102.11661704938625,
+      "val_r2": 0.8685246932860133
+    },
+    {
+      "alpha": 316.22776601683796,
+      "val_rmse": 165.39476754193646,
+      "val_mae": 102.5384961316456,
+      "val_r2": 0.8712168272071282
+    },
+    {
+      "alpha": 1000.0,
+      "val_rmse": 164.3619569653018,
+      "val_mae": 103.9215589968636,
+      "val_r2": 0.872820183075807
+    }
+  ],
+  "MAE": 104.82163097617585,
+  "RMSE": 141.94899334994096,
+  "nRMSE_pct": 9.912639200414871,
+  "R2": 0.8785022880336687,
+  "sMAPE_pct": 27.480062127133216
+}

@@ -1,0 +1,34 @@
+# Python virtual environment and bytecode
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets and credentials (never commit)
+.env
+
+# Local build tools and raw/synthetic data
+tools/
+data/raw/
+data/synthetic/
+
+# LaTeX auxiliary and log files
+*.log
+*.aux
+*.out
+*.nav
+*.snm
+*.toc
+*.xdv
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Internal planning spec and personal Turkish study/preparation notes
+PROJECT_SPEC.md
+presentation/main.pdf
+presentation/CALISMA_KAGIDI.md
+presentation/HOCA_GORUSME_OZETI.*
+presentation/SLAYT_SLAYT_CALISMA_REHBERI.*
+presentation/SUNUM_KONUSMA_METNI.*
