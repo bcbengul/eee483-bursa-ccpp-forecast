@@ -253,7 +253,7 @@ tectonic presentation/main.tex
 ## 8. Acknowledgements
 
 - **Course Instructor:** Sincere thanks to **Assoc. Prof. Dr. Kasım ZOR** for his teaching, technical guidance, and constructive feedback throughout EEE483 Introduction to Energy Analytics.
-- **Special Thanks:** Grateful thanks to **Ömer Can Tolun** for his valuable support and contributions throughout this project.
+- **Special Thanks:** Grateful thanks to **Res. Asst. Ömer Can Tolun** for his valuable support and contributions throughout this project.
 - **Evaluation Committee:** Thanks to the jury and evaluation committee members for their time, review, and insightful questions.
 - **Institution and Data:** Adana Alparslan Türkeş Science and Technology University (ATÜ), Department of Electrical and Electronic Engineering, and the **EPİAŞ Transparency Platform** for open hourly generation, PTF, and load-plan data.
 - **AI Assistance:** Google Antigravity (AI assistant) for support with code verification, repository organization, and LaTeX Beamer typesetting.
